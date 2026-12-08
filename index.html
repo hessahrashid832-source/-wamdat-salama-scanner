@@ -223,6 +223,7 @@ async function startScanner() {
           .classList.remove("hidden");
 
         message.textContent = "";
+            sendPassportToOrganizer(code);
 
       },
 
@@ -288,6 +289,50 @@ async function stopScanner() {
   } finally {
 
     busy = false;
+
+  }
+
+}
+
+function sendPassportToOrganizer(code) {
+
+  const params =
+    new URLSearchParams(window.location.search);
+
+  const origin = params.get("origin");
+  const nonce = params.get("nonce");
+
+  if (!window.opener || !origin || !nonce) {
+    return;
+  }
+
+  try {
+
+    const target = new URL(origin);
+
+    if (
+      target.protocol !== "https:" ||
+      target.origin !== origin ||
+      !(
+        target.hostname === "script.google.com" ||
+        target.hostname.endsWith(".googleusercontent.com")
+      )
+    ) {
+      return;
+    }
+
+    window.opener.postMessage(
+      {
+        type: "WAMDAT_QR_RESULT",
+        passportID: code,
+        nonce: nonce
+      },
+      origin
+    );
+
+  } catch (error) {
+
+    console.error(error);
 
   }
 
