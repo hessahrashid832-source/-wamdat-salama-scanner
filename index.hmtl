@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ومضة سلامة | قارئ QR</title>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #202820;
+  font-family: Arial, sans-serif;
+  color: #202820;
+}
+
+.header {
+  text-align: center;
+  color: #F4C430;
+  margin: 20px 0;
+}
+
+.subtitle {
+  color: white;
+  font-size: 13px;
+}
+
+.panel {
+  background: #F3EBDD;
+  border-radius: 22px;
+  padding: 24px;
+  max-width: 450px;
+  margin: auto;
+}
+
+h2 {
+  text-align: center;
+}
+
+button {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary {
+  background: #F4C430;
+  color: #202820;
+}
+
+.secondary {
+  background: #202820;
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+#reader {
+  width: 100%;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+#message {
+  text-align: center;
+  margin-top: 20px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+#result {
+  background: #DDEDE2;
+  color: #287A50;
+  padding: 16px;
+  border-radius: 12px;
+  margin-top: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.hidden {
+  display: none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+  <h1>ومضة سلامة</h1>
+
+  <div class="subtitle">
+    لجنة الأمن والصحة والسلامة
+  </div>
+
+</div>
+
+<div class="panel">
+
+  <h2>مسح جواز السلامة</h2>
+
+  <p style="text-align:center;">
+    وجّه الكاميرا نحو رمز جواز المشارك
+  </p>
+
+  <button id="startButton"
+          class="primary"
+          onclick="startScanner()">
+    تشغيل الكاميرا
+  </button>
+
+  <div id="reader"></div>
+
+  <button id="stopButton"
+          class="secondary hidden"
+          onclick="stopScanner()">
+    إغلاق الكاميرا
+  </button>
+
+  <div id="message"></div>
+
+  <div id="result" class="hidden">
+
+    <strong>✓ تمت قراءة الرمز بنجاح</strong>
+
+    <p id="passportCode" dir="ltr"></p>
+
+  </div>
+
+</div>
+
+<script>
+
+let scanner = null;
+let busy = false;
+
+const message =
+  document.getElementById("message");
+
+const startButton =
+  document.getElementById("startButton");
+
+const stopButton =
+  document.getElementById("stopButton");
+
+async function startScanner() {
+
+  if (scanner || busy) return;
+
+  busy = true;
+  startButton.disabled = true;
+
+  document.getElementById("result")
+    .classList.add("hidden");
+
+  message.textContent =
+    "جاري تشغيل الكاميرا...";
+
+  try {
+
+    if (typeof Html5Qrcode === "undefined") {
+      throw new Error("QR library unavailable");
+    }
+
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+
+      { facingMode: "environment" },
+
+      {
+        fps: 10,
+        qrbox: 220
+      },
+
+      async function(decodedText) {
+
+        if (busy) return;
+
+        const code = decodedText.trim();
+
+        if (!/^WS-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(code)) {
+
+          message.textContent =
+            "هذا الرمز لا يتبع جواز السلامة.";
+
+          return;
+
+        }
+
+        const stopped = await stopScanner();
+
+        if (!stopped) return;
+
+        document.getElementById("passportCode")
+          .textContent = code;
+
+        document.getElementById("result")
+          .classList.remove("hidden");
+
+        message.textContent = "";
+
+      },
+
+      function() {}
+
+    );
+
+    busy = false;
+
+    stopButton.classList.remove("hidden");
+
+    message.textContent =
+      "الكاميرا جاهزة للمسح.";
+
+  } catch (error) {
+
+    scanner = null;
+    busy = false;
+
+    startButton.disabled = false;
+
+    message.textContent =
+      "Camera error: " + String(error);
+
+  }
+
+}
+
+async function stopScanner() {
+
+  if (busy) return false;
+
+  busy = true;
+
+  try {
+
+    if (scanner) {
+
+      if (scanner.isScanning) {
+        await scanner.stop();
+      }
+
+      scanner.clear();
+      scanner = null;
+
+    }
+
+    stopButton.classList.add("hidden");
+
+    startButton.disabled = false;
+
+    message.textContent = "";
+
+    return true;
+
+  } catch (error) {
+
+    message.textContent =
+      "تعذر إغلاق الكاميرا: " + String(error);
+
+    return false;
+
+  } finally {
+
+    busy = false;
+
+  }
+
+}
+
+</script>
+
+</body>
+
+</html>
